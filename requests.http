@@ -1,0 +1,26 @@
+### Add rider
+POST http://localhost:8080/api/riders
+Content-Type: application/json
+
+{"name":"Aman","latitude":28.61,"longitude":77.20,"batteryPercent":85}
+
+### Create order
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{"customerName":"Riya","pickupLat":28.62,"pickupLon":77.21,"dropLat":28.65,"dropLon":77.23}
+
+### Assign nearest rider
+POST http://localhost:8080/api/orders/1/assign
+
+### Update status
+PATCH http://localhost:8080/api/orders/1/status
+Content-Type: application/json
+
+{"status":"PICKED_UP"}
+
+### Ask the assistant (needs GROQ_API_KEY)
+POST http://localhost:8080/api/assistant
+Content-Type: application/json
+
+{"message":"Where is order 1?"}
