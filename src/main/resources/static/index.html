@@ -4,116 +4,181 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SmartDispatch</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" rel="stylesheet">
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--text:#17212b;--line:#dde3ea;--accent:#0f8a5f;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#1a222b;--text:#e8eef4;--line:#2d3945;--accent:#2fbd87;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--text)}
-main{max-width:1000px;margin:auto;padding:20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}
-input,button{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
-input{width:100%;margin-bottom:8px}
-button{background:var(--accent);color:#fff;border:0;cursor:pointer;margin-right:6px}
-table{width:100%;border-collapse:collapse}
-td,th{padding:8px;text-align:left;border-bottom:1px solid var(--line)}
-#msg{color:var(--accent);min-height:20px}
-a{color:var(--accent)}
+:root{--bg:#eef7f4;--card:#fff;--text:#082b27;--muted:#4c6f69;--line:#cfe4de;--go:#047857;--sky:#0284c7;--sun:#b45309;--stop:#be123c;--on:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#051a18;--card:#0b2a27;--text:#e9fbf5;--muted:#93bdb3;--line:#17453f;--go:#2ee6a6;--sky:#38bdf8;--sun:#ffb020;--stop:#fb7185;--on:#042420;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.6 Sora,system-ui,sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:1080px;margin:auto;padding:24px 20px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;align-items:center}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);line-height:1.08;font-weight:800;margin-bottom:12px}
+h2{font-size:1.15rem;margin-bottom:12px}
+p,small{color:var(--muted)}
+.map{width:100%;border:1px solid var(--line);border-radius:28px 8px;background:var(--card)}
+.road{fill:none;stroke:var(--line);stroke-width:14;stroke-linecap:round}
+.route{fill:none;stroke:var(--go);stroke-width:3;stroke-dasharray:9 9;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.ping{transform-origin:center;transform-box:fill-box;animation:ping 1.8s ease-out infinite}
+@keyframes ping{to{transform:scale(2.6);opacity:0}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.grid .panel{margin:0}
+input{width:100%;font:inherit;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);transition:.2s}
+input:focus{outline:2px solid var(--go)}
+button{font:600 14px Sora,system-ui,sans-serif;padding:10px 18px;margin:0 8px 6px 0;border:0;border-radius:99px;background:var(--go);color:var(--on);cursor:pointer;transition:transform .2s,box-shadow .2s}
+button:hover{transform:translateY(-3px);box-shadow:0 10px 22px -8px var(--go)}
+button:active{transform:scale(.94)}
+button:focus-visible{outline:3px solid var(--sky)}
+button.alt{background:var(--sky)}button.stop{background:var(--stop)}
+.stats{display:flex;flex-wrap:wrap;gap:28px;margin-top:20px}
+.stats b{display:block;font-size:2rem;color:var(--go)}
+#orders{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.order{border:1px solid var(--line);border-left:5px solid var(--sun);border-radius:12px;padding:14px;animation:pop .35s ease-out}
+.ASSIGNED,.PICKED_UP{border-left-color:var(--sky)}.DELIVERED{border-left-color:var(--go)}.CANCELLED{border-left-color:var(--stop)}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.order p{margin-bottom:8px}
+.rider{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0}
+#msg{position:fixed;right:16px;bottom:16px;max-width:90%;background:var(--text);color:var(--bg);padding:12px 18px;border-radius:12px;transform:translateY(200%);transition:.35s}
+#msg.show{transform:none}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:28px 0;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+a{color:var(--go)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<main>
-<h1>⚡ SmartDispatch</h1>
-<p>AI-assisted EV delivery dispatch · <a href="/swagger-ui.html">API docs</a></p>
-<form id="login"><input name="username" placeholder="Username" required>
-<input name="password" type="password" placeholder="Password (min 8)" minlength="8" required>
-<button value="login">Login</button><button value="register">Register</button></form>
-<p id="msg" role="status"></p>
-<div class="grid">
-<section><h3>Add rider</h3><form id="rider">
-<input name="name" placeholder="Name" required>
-<input name="latitude" type="number" step="any" value="28.61" required>
-<input name="longitude" type="number" step="any" value="77.20" required>
-<input name="batteryPercent" type="number" min="0" max="100" value="85" required>
-<button>Add rider</button></form></section>
-<section><h3>New order</h3><form id="order">
-<input name="customerName" placeholder="Customer name" required>
-<input name="pickupLat" type="number" step="any" value="28.62" required>
-<input name="pickupLon" type="number" step="any" value="77.21" required>
-<input name="dropLat" type="number" step="any" value="28.65" required>
-<input name="dropLon" type="number" step="any" value="77.23" required>
-<button>Create order</button></form></section>
-<section><h3>Ask AI</h3><form id="ask">
-<input name="message" placeholder="Which orders are pending?" required>
-<button>Ask</button></form><p id="reply"></p></section>
+<div class="wrap">
+<header class="hero">
+<div>
+<h1>Every order finds its nearest rider</h1>
+<p>Dispatch EV deliveries, track each one live, and ask the AI what is still waiting.</p>
+<div class="stats"><div><b id="sWait">0</b>waiting</div><div><b id="sMove">0</b>on the road</div><div><b id="sDone">0</b>delivered</div><div><b id="sFree">0</b>free riders</div></div>
 </div>
-<section><h3>Orders</h3><table><thead><tr><th>ID</th><th>Customer</th><th>Status</th><th>Rider</th><th>Action</th></tr></thead><tbody id="orders"></tbody></table></section>
-<section><h3>Riders</h3><table><thead><tr><th>Name</th><th>Battery</th><th>Status</th></tr></thead><tbody id="riders"></tbody></table></section>
-</main>
+<svg class="map" viewBox="0 0 400 260" role="img" aria-label="A rider moving from pickup to drop">
+<path class="road" d="M0 60H400M0 200H400M90 0V260M300 0V260"/>
+<path id="trip" class="route" d="M30 200H90V60H300V200H370"/>
+<circle class="ping" cx="30" cy="200" r="9" fill="var(--sun)"/><circle cx="30" cy="200" r="8" fill="var(--sun)"/>
+<circle class="ping" cx="370" cy="200" r="9" fill="var(--stop)"/><circle cx="370" cy="200" r="8" fill="var(--stop)"/>
+<g><circle r="17" fill="var(--go)"/><text text-anchor="middle" y="6" font-size="17">🛵</text><animateMotion dur="7s" repeatCount="indefinite"><mpath href="#trip"/></animateMotion></g>
+</svg>
+</header>
+<form id="login" class="panel"><h2>Sign in to dispatch</h2>
+<input name="username" placeholder="Username" required>
+<input name="password" type="password" placeholder="Password (min 8 characters)" minlength="8" required>
+<button value="login">Log in</button><button class="alt" value="register">Create account</button></form>
+<div class="grid">
+<form id="rider" class="panel"><h2>Add rider (admin)</h2>
+<input name="name" placeholder="Rider name" required>
+<input name="latitude" type="number" step="any" value="28.61" aria-label="Latitude" required>
+<input name="longitude" type="number" step="any" value="77.20" aria-label="Longitude" required>
+<input name="batteryPercent" type="number" min="0" max="100" value="85" aria-label="Battery percent" required>
+<button>Add rider</button></form>
+<form id="order" class="panel"><h2>New order</h2>
+<input name="customerName" placeholder="Customer name" required>
+<input name="pickupLat" type="number" step="any" value="28.62" aria-label="Pickup latitude" required>
+<input name="pickupLon" type="number" step="any" value="77.21" aria-label="Pickup longitude" required>
+<input name="dropLat" type="number" step="any" value="28.65" aria-label="Drop latitude" required>
+<input name="dropLon" type="number" step="any" value="77.23" aria-label="Drop longitude" required>
+<button>Create order</button></form>
+<form id="ask" class="panel"><h2>Ask the AI</h2>
+<input name="message" placeholder="Which orders are pending?" required>
+<button class="alt">Ask</button><p id="reply" aria-live="polite"></p></form>
+</div>
+<section class="panel"><h2>Live map</h2><p>Click the map to set pickup, click again to set drop.</p><div id="live" style="height:380px;border-radius:14px;z-index:0"></div></section>
+<section class="panel"><h2>Orders</h2><div id="orders"><p>Log in to see orders.</p></div></section>
+<section class="panel"><h2>Riders</h2><div id="riders"><p>Log in to see riders.</p></div></section>
+<footer><div><b>SmartDispatch</b><br><small>Java, Spring Boot, PostgreSQL and Spring AI</small></div>
+<div><a href="/swagger-ui.html">API docs</a> &nbsp; <a href="https://github.com/manyashukla-1218/SmartDispatch">Source code</a><br><small>Built by Manya Shukla</small></div></footer>
+</div>
+<div id="msg" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
+const map = L.map('live').setView([28.63, 77.22], 12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+let next = 'pickup';
+function dot(lat, lon, color, text) {
+  const label = document.createElement('span');
+  label.textContent = text;
+  L.circleMarker([lat, lon], {radius: 9, color, fillOpacity: .8}).bindPopup(label).addTo(layer);
+}
+function draw(orders, riders) {
+  layer.clearLayers();
+  riders.forEach(r => dot(r.latitude, r.longitude, '#047857', `Rider ${r.name}`));
+  orders.filter(o => !['DELIVERED', 'CANCELLED'].includes(o.status)).forEach(o => {
+    dot(o.pickupLat, o.pickupLon, '#b45309', `Pickup #${o.id}`);
+    dot(o.dropLat, o.dropLon, '#be123c', `Drop #${o.id}`);
+    L.polyline([[o.pickupLat, o.pickupLon], [o.dropLat, o.dropLon]], {color: '#0284c7', dashArray: '8 8'}).addTo(layer);
+  });
+}
+map.on('click', e => {
+  const f = document.getElementById('order').elements;
+  f[next + 'Lat'].value = e.latlng.lat.toFixed(5);
+  f[next + 'Lon'].value = e.latlng.lng.toFixed(5);
+  toast(next + ' location set');
+  next = next === 'pickup' ? 'drop' : 'pickup';
+});
 const $ = id => document.getElementById(id);
-let token = '';
+let token = '', timer;
+const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+function toast(text) {
+  $('msg').textContent = text; $('msg').className = 'show';
+  clearTimeout(timer); timer = setTimeout(() => $('msg').className = '', 3000);
+}
 async function api(path, method = 'GET', body) {
   const res = await fetch('/api' + path, {method,
     headers: {'Content-Type': 'application/json', ...(token && {Authorization: 'Bearer ' + token})},
     body: body && JSON.stringify(body)});
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
-    throw new Error(res.status === 403 ? 'Only admin can do this' : res.status === 401 ? 'Please login' : e.detail || e.error || res.status);
+    throw new Error(res.status === 403 ? 'Only the admin can do this' : e.detail || (res.status === 401 ? 'Please log in' : 'Request failed: ' + res.status));
   }
   return res.json();
 }
-async function run(fn) {
-  $('msg').textContent = 'Working…';
-  try { await fn(); await load(); $('msg').textContent = 'Done'; }
-  catch (e) { $('msg').textContent = e.message; }
-}
-function row(cells, buttons = []) {
-  const tr = document.createElement('tr');
-  cells.forEach(c => tr.insertCell().textContent = c);
-  if (buttons.length) {
-    const td = tr.insertCell();
-    buttons.forEach(([label, fn]) => {
-      const b = document.createElement('button');
-      b.textContent = label;
-      b.onclick = () => run(fn);
-      td.append(b);
-    });
-  }
-  return tr;
+async function run(fn, done = 'Done') {
+  toast('Working…');
+  try { await fn(); await load(); toast(done); } catch (e) { toast(e.message); }
 }
 async function load() {
   const [orders, riders] = await Promise.all([api('/orders'), api('/riders')]);
-  const set = (o, s) => () => api(`/orders/${o.id}/status`, 'PATCH', {status: s});
-  $('orders').replaceChildren(...orders.map(o => {
-    const b = [];
-    if (o.status === 'CREATED') b.push(['Assign', () => api(`/orders/${o.id}/assign`, 'POST')]);
-    if (o.status === 'ASSIGNED') b.push(['Picked up', set(o, 'PICKED_UP')]);
-    if (o.status === 'PICKED_UP') b.push(['Delivered', set(o, 'DELIVERED')]);
-    if (['CREATED', 'ASSIGNED'].includes(o.status)) b.push(['Cancel', set(o, 'CANCELLED')]);
-    return row([o.id, o.customerName, o.status, o.rider?.name ?? '-'], b);
+  draw(orders, riders);
+  const count = (...s) => orders.filter(o => s.includes(o.status)).length;
+  $('sWait').textContent = count('CREATED');
+  $('sMove').textContent = count('ASSIGNED', 'PICKED_UP');
+  $('sDone').textContent = count('DELIVERED');
+  $('sFree').textContent = riders.filter(r => r.status === 'AVAILABLE').length;
+  $('orders').replaceChildren(...orders.reverse().map(o => {
+    const card = el('div', '', 'order ' + o.status);
+    card.append(el('b', `#${o.id} ${o.customerName}`), el('p', `${o.status.replace('_', ' ')} · ${o.rider?.name ?? 'no rider yet'}`));
+    const add = (label, status, cls) => {
+      const b = el('button', label, cls);
+      b.onclick = () => run(() => status ? api(`/orders/${o.id}/status`, 'PATCH', {status}) : api(`/orders/${o.id}/assign`, 'POST'));
+      card.append(b);
+    };
+    if (o.status === 'CREATED') add('Assign rider');
+    if (o.status === 'ASSIGNED') add('Mark picked up', 'PICKED_UP', 'alt');
+    if (o.status === 'PICKED_UP') add('Mark delivered', 'DELIVERED');
+    if (['CREATED', 'ASSIGNED'].includes(o.status)) add('Cancel', 'CANCELLED', 'stop');
+    return card;
   }));
-  $('riders').replaceChildren(...riders.map(r => row([r.name, r.batteryPercent + '%', r.status])));
+  if (!orders.length) $('orders').append(el('p', 'No orders yet. Create one above.'));
+  $('riders').replaceChildren(...riders.map(r => {
+    const row = el('div', '', 'rider');
+    row.append(el('b', r.name), el('span', `${r.batteryPercent}% battery, ${r.status.toLowerCase()}`));
+    return row;
+  }));
 }
-for (const [id, path] of [['rider', '/riders'], ['order', '/orders']]) {
-  $(id).onsubmit = e => {
-    e.preventDefault();
-    run(() => api(path, 'POST', Object.fromEntries(new FormData(e.target))));
-  };
-}
-$('ask').onsubmit = e => {
-  e.preventDefault();
-  run(async () => {
-    const a = await api('/assistant', 'POST', Object.fromEntries(new FormData(e.target)));
-    $('reply').textContent = a.reply;
-  });
-};
+const data = form => Object.fromEntries(new FormData(form));
 $('login').onsubmit = e => {
   e.preventDefault();
-  run(async () => {
-    const data = Object.fromEntries(new FormData(e.target));
-    token = (await api('/auth/' + e.submitter.value, 'POST', data)).token;
-  });
+  run(async () => { token = (await api('/auth/' + e.submitter.value, 'POST', data(e.target))).token; }, 'Logged in');
+};
+$('rider').onsubmit = e => { e.preventDefault(); run(() => api('/riders', 'POST', data(e.target)), 'Rider added'); };
+$('order').onsubmit = e => { e.preventDefault(); run(() => api('/orders', 'POST', data(e.target)), 'Order created'); };
+$('ask').onsubmit = e => {
+  e.preventDefault();
+  run(async () => { $('reply').textContent = (await api('/assistant', 'POST', data(e.target))).reply; }, 'Answered');
 };
 </script>
 </body>
