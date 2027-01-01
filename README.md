@@ -12,6 +12,9 @@ AI-assisted dispatch backend for EV deliveries. It assigns the nearest rider wit
 - **Secure:** JWT login with Admin and Dispatcher roles
 - **CI:** GitHub Actions runs tests and builds the Docker image
 
+- **Auto-retry:** waiting orders are assigned as soon as a rider is free
+- **Versioned schema:** Flyway migrations
+
 ## Tech Stack
 Java 17 · Spring Boot 3 · Spring Data JPA · PostgreSQL · Spring AI · Groq · JUnit 5 · Docker
 
