@@ -49,6 +49,9 @@ public class ApiController {
                 o.pickupLat(), o.pickupLon(), o.dropLat(), o.dropLon()));
     }
 
+    @GetMapping("/orders")
+    public List<DeliveryOrder> listOrders() { return orders.findAll(); }
+
     @GetMapping("/orders/{id}")
     public DeliveryOrder get(@PathVariable Long id) {
         return orders.findById(id).orElseThrow(

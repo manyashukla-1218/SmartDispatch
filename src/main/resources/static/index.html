@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartDispatch</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#17212b;--line:#dde3ea;--accent:#0f8a5f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#1a222b;--text:#e8eef4;--line:#2d3945;--accent:#2fbd87;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:1000px;margin:auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}
+input,button{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+input{width:100%;margin-bottom:8px}
+button{background:var(--accent);color:#fff;border:0;cursor:pointer;margin-right:6px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px;text-align:left;border-bottom:1px solid var(--line)}
+#msg{color:var(--accent);min-height:20px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>⚡ SmartDispatch</h1>
+<p>AI-assisted EV delivery dispatch · <a href="/swagger-ui.html">API docs</a></p>
+<form id="login"><input name="username" placeholder="Username" required>
+<input name="password" type="password" placeholder="Password (min 8)" minlength="8" required>
+<button value="login">Login</button><button value="register">Register</button></form>
+<p id="msg" role="status"></p>
+<div class="grid">
+<section><h3>Add rider</h3><form id="rider">
+<input name="name" placeholder="Name" required>
+<input name="latitude" type="number" step="any" value="28.61" required>
+<input name="longitude" type="number" step="any" value="77.20" required>
+<input name="batteryPercent" type="number" min="0" max="100" value="85" required>
+<button>Add rider</button></form></section>
+<section><h3>New order</h3><form id="order">
+<input name="customerName" placeholder="Customer name" required>
+<input name="pickupLat" type="number" step="any" value="28.62" required>
+<input name="pickupLon" type="number" step="any" value="77.21" required>
+<input name="dropLat" type="number" step="any" value="28.65" required>
+<input name="dropLon" type="number" step="any" value="77.23" required>
+<button>Create order</button></form></section>
+<section><h3>Ask AI</h3><form id="ask">
+<input name="message" placeholder="Which orders are pending?" required>
+<button>Ask</button></form><p id="reply"></p></section>
+</div>
+<section><h3>Orders</h3><table><thead><tr><th>ID</th><th>Customer</th><th>Status</th><th>Rider</th><th>Action</th></tr></thead><tbody id="orders"></tbody></table></section>
+<section><h3>Riders</h3><table><thead><tr><th>Name</th><th>Battery</th><th>Status</th></tr></thead><tbody id="riders"></tbody></table></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let token = '';
+async function api(path, method = 'GET', body) {
+  const res = await fetch('/api' + path, {method,
+    headers: {'Content-Type': 'application/json', ...(token && {Authorization: 'Bearer ' + token})},
+    body: body && JSON.stringify(body)});
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw new Error(res.status === 403 ? 'Only admin can do this' : res.status === 401 ? 'Please login' : e.detail || e.error || res.status);
+  }
+  return res.json();
+}
+async function run(fn) {
+  $('msg').textContent = 'Working…';
+  try { await fn(); await load(); $('msg').textContent = 'Done'; }
+  catch (e) { $('msg').textContent = e.message; }
+}
+function row(cells, buttons = []) {
+  const tr = document.createElement('tr');
+  cells.forEach(c => tr.insertCell().textContent = c);
+  if (buttons.length) {
+    const td = tr.insertCell();
+    buttons.forEach(([label, fn]) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.onclick = () => run(fn);
+      td.append(b);
+    });
+  }
+  return tr;
+}
+async function load() {
+  const [orders, riders] = await Promise.all([api('/orders'), api('/riders')]);
+  const set = (o, s) => () => api(`/orders/${o.id}/status`, 'PATCH', {status: s});
+  $('orders').replaceChildren(...orders.map(o => {
+    const b = [];
+    if (o.status === 'CREATED') b.push(['Assign', () => api(`/orders/${o.id}/assign`, 'POST')]);
+    if (o.status === 'ASSIGNED') b.push(['Picked up', set(o, 'PICKED_UP')]);
+    if (o.status === 'PICKED_UP') b.push(['Delivered', set(o, 'DELIVERED')]);
+    if (['CREATED', 'ASSIGNED'].includes(o.status)) b.push(['Cancel', set(o, 'CANCELLED')]);
+    return row([o.id, o.customerName, o.status, o.rider?.name ?? '-'], b);
+  }));
+  $('riders').replaceChildren(...riders.map(r => row([r.name, r.batteryPercent + '%', r.status])));
+}
+for (const [id, path] of [['rider', '/riders'], ['order', '/orders']]) {
+  $(id).onsubmit = e => {
+    e.preventDefault();
+    run(() => api(path, 'POST', Object.fromEntries(new FormData(e.target))));
+  };
+}
+$('ask').onsubmit = e => {
+  e.preventDefault();
+  run(async () => {
+    const a = await api('/assistant', 'POST', Object.fromEntries(new FormData(e.target)));
+    $('reply').textContent = a.reply;
+  });
+};
+$('login').onsubmit = e => {
+  e.preventDefault();
+  run(async () => {
+    const data = Object.fromEntries(new FormData(e.target));
+    token = (await api('/auth/' + e.submitter.value, 'POST', data)).token;
+  });
+};
+</script>
+</body>
+</html>

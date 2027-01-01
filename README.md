@@ -9,6 +9,9 @@ AI-assisted dispatch backend for EV deliveries. It assigns the nearest rider wit
 - **AI assistant:** order status, pending orders and rider availability through LLM tool calling
 - **Clean APIs:** input validation and standard error responses
 
+- **Secure:** JWT login with Admin and Dispatcher roles
+- **CI:** GitHub Actions runs tests and builds the Docker image
+
 ## Tech Stack
 Java 17 · Spring Boot 3 · Spring Data JPA · PostgreSQL · Spring AI · Groq · JUnit 5 · Docker
 
@@ -41,7 +44,7 @@ You need Docker and a free [Groq API key](https://console.groq.com) (only for th
 ```powershell
 docker compose up -d
 $env:GROQ_API_KEY="your_key"
-docker run --rm -it -p 8081:8080 -v "${PWD}:/app" -v m2:/root/.m2 -w /app --network smartdispatch_default -e DB_URL=jdbc:postgresql://db:5432/smartdispatch -e GROQ_API_KEY=$env:GROQ_API_KEY maven:3.9-eclipse-temurin-17 mvn spring-boot:run
+docker run --rm -it -p 8081:8080 -v "${PWD}:/app" -v m2:/root/.m2 -w /app --network smartdispatch_default -e DB_URL=jdbc:postgresql://db:5432/smartdispatch -e GROQ_API_KEY=$env:GROQ_API_KEY -e JWT_SECRET="replace-with-32-or-more-characters" -e ADMIN_PASSWORD="choose-a-password" maven:3.9-eclipse-temurin-17 mvn spring-boot:run
 ```
 
 The API runs at `http://localhost:8081`.
