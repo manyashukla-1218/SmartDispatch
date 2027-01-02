@@ -1,4 +1,6 @@
-# SmartDispatch
+﻿# SmartDispatch
+
+![SmartDispatch](docs/cover.png)
 
 AI-assisted dispatch backend for EV deliveries. It assigns the nearest rider with enough battery to an order, tracks the delivery, and answers order questions in natural language.
 
@@ -67,3 +69,4 @@ Sample requests are in [`requests.http`](requests.http) (change the port to 8081
 
 ## How Double Assignment Is Prevented
 The order and the available riders are locked (`SELECT ... FOR UPDATE`) inside one transaction. A second request waits for the first to commit, so it sees that rider as busy.
+
