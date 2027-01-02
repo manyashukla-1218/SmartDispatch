@@ -1,5 +1,9 @@
 package com.manya.smartdispatch;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.Instant;
@@ -13,9 +17,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "Authentication", description = "Get the token that the other endpoints need")
+@SecurityRequirements // no token needed here
 public class AuthController {
-    record Credentials(@NotBlank @Size(min = 3, max = 40) String username,
-                       @NotBlank @Size(min = 8, max = 72) String password) {}
+    record Credentials(@Schema(example = "asha") @NotBlank @Size(min = 3, max = 40) String username,
+                       @Schema(example = "choose-a-password") @NotBlank @Size(min = 8, max = 72) String password) {}
     record Token(String token, String role) {}
 
     private final UserRepository users;
@@ -28,6 +34,8 @@ public class AuthController {
         this.jwt = jwt;
     }
 
+    @Operation(summary = "Create a dispatcher account",
+            description = "Returns a token that is valid for 2 hours, or 409 if the username is taken.")
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public Token register(@Valid @RequestBody Credentials c) {
@@ -38,6 +46,8 @@ public class AuthController {
                 AppUser.Role.DISPATCHER)));
     }
 
+    @Operation(summary = "Log in",
+            description = "Returns a token that is valid for 2 hours, or 401 if the username or password is wrong.")
     @PostMapping("/login")
     public Token login(@Valid @RequestBody Credentials c) {
         return users.findByUsername(c.username())
